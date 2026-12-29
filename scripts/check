@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+cargo fmt --all --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+cargo build --locked
+RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps
+target=${CARGO_TARGET_DIR:-target}
+BD_CONVERT_BIN="$(realpath "$target/debug/bd-convert")" ./scripts/headless-smoke
+if command -v desktop-file-validate >/dev/null; then desktop-file-validate assets/org.babydragon.convert.desktop; fi

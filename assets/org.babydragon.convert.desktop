@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Baby Dragon Convert
+GenericName=Audio Converter
+Comment=Convert local audio files to MP3
+Exec=bd-convert %F
+TryExec=bd-convert
+Icon=org.babydragon.convert
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=convert;flac;mp3;LAME;VBR;audio;
+StartupWMClass=org.babydragon.convert

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ulimit -c 0
+cd "$(dirname "$0")/.."
+bin=$(realpath "${BD_CONVERT_BIN:-target/debug/bd-convert}")
+exec unshare --user --map-root-user --mount --net --pid --fork --kill-child --mount-proc --propagation private bash -c '
+  set -euo pipefail; ulimit -c 0
+  mount -t tmpfs -o mode=1777,size=256M tmpfs /tmp
+  mkdir -m1777 /tmp/.X11-unix
+  work=$(mktemp -d /tmp/bd-convert-smoke.XXXXXX)
+  mkdir "$work"/{home,config,cache,data}
+  "$1/scripts/fixture" "$work"
+  source="$work/01 - Fixture Track.flac"; target="$work/01 - Fixture Track.mp3"
+  source_sha=$(sha256sum "$source")
+  "$2" --cli "$source"
+  test ! -e "$target"
+  env -i PATH=/usr/bin:/bin HOME="$work/home" XDG_CONFIG_HOME="$work/config" XDG_CACHE_HOME="$work/cache" XDG_DATA_HOME="$work/data" BD_CONVERT_TEST=private timeout -k 3s 20s "$2" --headless-check "$source"
+  test -s "$target"
+  test "$(sha256sum "$source")" = "$source_sha"
+  python3 "$1/scripts/verify.py" "$source" "$target"
+  sha=$(sha256sum "$target")
+  "$2" --cli --apply "$source"
+  test "$(sha256sum "$target")" = "$sha"
+  test -z "$(find "$work" -name ".bd-convert-*")"
+' bash "$PWD" "$bin"

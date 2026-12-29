@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+d=$1
+# Silent audio and simple generated test cover; no music or personal media.
+ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i 'color=c=0x674a97:s=128x128' -frames:v 1 -threads 1 "$d/cover.png"
+ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i 'anullsrc=r=44100:cl=stereo' -i "$d/cover.png" -t 2 -map 0:a:0 -map 1:v:0 -c:a flac -c:v copy -disposition:v attached_pic -metadata 'title=Fixture Track' -metadata 'artist=Baby Dragon' -metadata 'album=Converter Test' -metadata 'track=3/9' -metadata 'date=2026' -metadata 'genre=Test' -metadata 'comment=Test tag' "$d/01 - Fixture Track.flac"

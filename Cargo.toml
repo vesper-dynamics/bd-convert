@@ -1,0 +1,22 @@
+[package]
+name = "bd-convert"
+version = "0.5.0-dev"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Native Baby Dragon batch audio converter"
+repository = "https://github.com/vesper-dynamics/bd-convert"
+
+[dependencies]
+bd-gui = { version = "=0.5.0-dev", path = "../bd-gui" }
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", features = ["x11", "wayland", "font-kit"] }
+tempfile = "3"
+serde_json = "1"
+
+[lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[profile.dev]
+debug = 0
