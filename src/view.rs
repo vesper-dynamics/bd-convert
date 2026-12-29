@@ -4,8 +4,8 @@ use bd_convert::{
     plan::{self, Plan, Preset},
 };
 use bd_gui::{
-    ActionAvailability, ButtonVariant, Icon, Role, action_button, canvas_bg, col, color,
-    drag_spacer, icon_button, keyboard_group, resize_grips, row, titlebar_shell,
+    ActionAvailability, ButtonVariant, Role, action_button, canvas_bg, col, color, keyboard_group,
+    resize_grips, row,
 };
 use gpui::{
     Context, FocusHandle, PathPromptOptions, UniformListScrollHandle, Window, div, prelude::*, px,
@@ -20,6 +20,8 @@ use std::{
     thread,
     time::Duration,
 };
+
+mod chrome;
 
 enum Event {
     Found(Result<Vec<PathBuf>, String>),
@@ -37,6 +39,7 @@ pub struct ConvertView {
     rx: Option<Receiver<Event>>,
     cancel: Option<Arc<AtomicBool>>,
     picker: bool,
+    more_open: bool,
     completed: usize,
     failed: usize,
     progress: f32,
@@ -65,6 +68,7 @@ impl ConvertView {
             rx: None,
             cancel: None,
             picker: false,
+            more_open: false,
             completed: 0,
             failed: 0,
             progress: 0.,
@@ -128,6 +132,7 @@ impl ConvertView {
         if self.busy() {
             return;
         }
+        self.more_open = false;
         self.picker = true;
         let request = cx.prompt_for_paths(PathPromptOptions {
             files: !folders,
@@ -314,33 +319,6 @@ impl gpui::Render for ConvertView {
             window.window_decorations(),
             gpui::Decorations::Client { .. }
         );
-        let controls = window.window_controls();
-        let title = titlebar_shell()
-            .child(div().child("Baby Dragon Convert"))
-            .child(drag_spacer(client))
-            .when(client, |d| {
-                d.when(controls.minimize, |d| {
-                    d.child(
-                        icon_button("min", Icon::Minimize, "Minimize", false)
-                            .on_click(|_, w, _| w.minimize_window()),
-                    )
-                })
-                .when(controls.maximize, |d| {
-                    d.child(
-                        icon_button("max", Icon::Maximize, "Maximize or restore", false)
-                            .on_click(|_, w, _| w.zoom_window()),
-                    )
-                })
-                .child(
-                    icon_button("close", Icon::Close, "Close", false).on_click(cx.listener(
-                        |v, _, w, cx| {
-                            if v.can_close(cx) {
-                                w.remove_window()
-                            }
-                        },
-                    )),
-                )
-            });
         let host = cx.entity();
         let count = self
             .plan
@@ -414,11 +392,16 @@ impl gpui::Render for ConvertView {
             .min_h(px(0.))
             .px_4()
             .when(count == 0, |d| {
-                d.child(
-                    div()
-                        .p_4()
-                        .text_color(color(Role::Muted))
-                        .child("Choose FLAC, WAV, AAC, Ogg, Opus, APE or other local audio files."),
+                d.flex().items_center().justify_center().child(
+                    col()
+                        .gap_2()
+                        .items_center()
+                        .child(div().text_size(px(18.)).child("Choose audio files"))
+                        .child(
+                            div()
+                                .text_color(color(Role::Muted))
+                                .child("Add individual files or a folder to convert."),
+                        ),
                 )
             })
             .when(count > 0, |d| d.child(list));
@@ -434,110 +417,38 @@ impl gpui::Render for ConvertView {
             .bg(canvas_bg())
             .text_color(color(Role::Body))
             .gap_0()
-            .child(title)
-            .child(
-                col()
-                    .p_4()
-                    .gap_3()
-                    .child(div().text_size(px(23.)).child("Audio conversion"))
-                    .child(
-                        div().text_color(color(Role::Muted)).child(
-                            "LAME MP3 · preserve tags and cover art · never replace originals",
-                        ),
-                    )
-                    .child(
-                        row()
-                            .gap_2()
-                            .child(action_button(
-                                "add",
-                                "Add files…",
-                                ButtonVariant::Primary,
-                                avail(idle),
-                                cx.listener(|v, _, _, cx| v.browse(false, false, cx)),
-                            ))
-                            .child(action_button(
-                                "folder",
-                                "Add folder…",
-                                secondary,
-                                avail(idle),
-                                cx.listener(|v, _, _, cx| v.browse(true, false, cx)),
-                            ))
-                            .child(action_button(
-                                "clear",
-                                "Clear queue",
-                                secondary,
-                                avail(idle && !self.paths.is_empty()),
-                                cx.listener(|v, _, _, cx| {
-                                    v.paths.clear();
-                                    v.invalidate();
-                                    v.status = "Queue cleared.".into();
-                                    cx.notify();
-                                }),
-                            ))
-                            .child(div().flex_1())
-                            .child(format!("{} files", self.paths.len())),
-                    )
-                    .child(row().gap_2().child("MP3 quality").children(
-                        Preset::ALL.into_iter().enumerate().map(|(i, p)| {
-                            action_button(
-                                [
-                                    "preset-v0",
-                                    "preset-v2",
-                                    "preset-320",
-                                    "preset-256",
-                                    "preset-192",
-                                ][i],
-                                p.label(),
-                                if self.preset == p {
-                                    ButtonVariant::Primary
-                                } else {
-                                    secondary
-                                },
-                                avail(idle),
-                                cx.listener(move |v, _, _, cx| {
-                                    v.preset = p;
-                                    v.invalidate();
-                                    cx.notify();
-                                }),
-                            )
-                        }),
-                    ))
-                    .child(
-                        row()
-                            .gap_2()
-                            .child(action_button(
-                                "out",
-                                "Output folder…",
-                                secondary,
-                                avail(idle),
-                                cx.listener(|v, _, _, cx| v.browse(true, true, cx)),
-                            ))
-                            .child(action_button(
-                                "alongside",
-                                "Alongside source",
-                                if self.out.is_none() {
-                                    ButtonVariant::Primary
-                                } else {
-                                    secondary
-                                },
-                                avail(idle),
-                                cx.listener(|v, _, _, cx| {
-                                    v.out = None;
-                                    v.invalidate();
-                                    cx.notify();
-                                }),
-                            ))
-                            .child(
-                                div().flex_1().min_w(px(0.)).truncate().child(
-                                    self.out
-                                        .as_ref()
-                                        .map_or("New MP3 next to each original".into(), |x| {
-                                            x.display().to_string()
-                                        }),
-                                ),
-                            ),
-                    ),
+            .when(
+                client && !window.is_maximized() && !window.is_fullscreen(),
+                |d| d.rounded_xl().overflow_hidden(),
             )
+            .on_key_down(cx.listener(|v, event: &gpui::KeyDownEvent, _, cx| {
+                if event.keystroke.key == "escape" && v.more_open {
+                    v.more_open = false;
+                    cx.stop_propagation();
+                    cx.notify();
+                }
+            }))
+            .child(self.chrome(window, cx))
+            .when(self.more_open, |d| {
+                d.child(gpui::deferred(
+                    div()
+                        .absolute()
+                        .left_0()
+                        .right_0()
+                        .top(px(bd_gui::HEADER_HEIGHT + 1.))
+                        .bottom_0()
+                        .occlude()
+                        .on_mouse_down(
+                            gpui::MouseButton::Left,
+                            cx.listener(|v, _, w, cx| {
+                                v.more_open = false;
+                                w.focus(&v.focus, cx);
+                                cx.notify();
+                            }),
+                        ),
+                ))
+                .child(gpui::deferred(self.more(window, cx)).with_priority(1))
+            })
             .child(queue)
             .child(
                 col()
@@ -545,18 +456,43 @@ impl gpui::Render for ConvertView {
                     .gap_2()
                     .bg(color(Role::Panel))
                     .child(
-                        div()
-                            .h(px(6.))
-                            .w_full()
-                            .bg(color(Role::Raised))
-                            .rounded_md()
+                        row()
+                            .gap_2()
+                            .text_color(color(Role::Muted))
+                            .text_size(px(12.))
+                            .child(format!(
+                                "{} · {} files",
+                                self.preset.label(),
+                                self.paths.len()
+                            ))
                             .child(
-                                div()
-                                    .h_full()
-                                    .w(gpui::relative(pct))
-                                    .bg(color(Role::Accent))
-                                    .rounded_md(),
+                                div().flex_1().min_w(px(0.)).truncate().child(
+                                    self.out
+                                        .as_ref()
+                                        .map_or("Save beside originals".into(), |p| {
+                                            p.display().to_string()
+                                        }),
+                                ),
                             ),
+                    )
+                    .when(
+                        self.cancel.is_some() || self.completed > 0 || self.failed > 0,
+                        |d| {
+                            d.child(
+                                div()
+                                    .h(px(4.))
+                                    .w_full()
+                                    .bg(color(Role::Raised))
+                                    .rounded_md()
+                                    .child(
+                                        div()
+                                            .h_full()
+                                            .w(gpui::relative(pct))
+                                            .bg(color(Role::Accent))
+                                            .rounded_md(),
+                                    ),
+                            )
+                        },
                     )
                     .child(
                         row()
@@ -568,10 +504,12 @@ impl gpui::Render for ConvertView {
                                     .truncate()
                                     .child(self.status.clone()),
                             )
-                            .child(format!(
-                                "{} done · {} skipped · {} failed",
-                                self.completed, rejected, self.failed
-                            )),
+                            .when(rejected > 0 || self.completed > 0 || self.failed > 0, |d| {
+                                d.child(format!(
+                                    "{} done · {} skipped · {} failed",
+                                    self.completed, rejected, self.failed
+                                ))
+                            }),
                     )
                     .child(
                         row()
@@ -583,20 +521,24 @@ impl gpui::Render for ConvertView {
                                 avail(idle && !self.paths.is_empty()),
                                 cx.listener(|v, _, _, cx| v.review(cx)),
                             ))
-                            .child(action_button(
-                                "convert",
-                                format!("Convert {ready} to MP3"),
-                                ButtonVariant::Primary,
-                                avail(idle && ready > 0 && self.results.is_empty()),
-                                cx.listener(|v, _, _, cx| v.start(cx)),
-                            ))
-                            .child(action_button(
-                                "cancel",
-                                "Cancel",
-                                secondary,
-                                avail(self.cancel.is_some()),
-                                cx.listener(|v, _, _, cx| v.cancel(cx)),
-                            )),
+                            .when(self.plan.is_some(), |d| {
+                                d.child(action_button(
+                                    "convert",
+                                    format!("Convert {ready} to MP3"),
+                                    ButtonVariant::Primary,
+                                    avail(idle && ready > 0 && self.results.is_empty()),
+                                    cx.listener(|v, _, _, cx| v.start(cx)),
+                                ))
+                            })
+                            .when(self.cancel.is_some(), |d| {
+                                d.child(action_button(
+                                    "cancel",
+                                    "Cancel",
+                                    secondary,
+                                    avail(self.cancel.is_some()),
+                                    cx.listener(|v, _, _, cx| v.cancel(cx)),
+                                ))
+                            }),
                     ),
             )
             .children(resize_grips(window))

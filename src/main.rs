@@ -118,7 +118,9 @@ Native batch audio converter. Default LAME MP3 V0.
         .detach();
         bd_gui::start_theme_sync(cx, bd_gui::DesktopTheme::Vesper, None);
         let spec = bd_gui::AppWindowSpec::standard("org.babydragon.convert").unwrap();
-        let opening = cx.open_window(spec.options(cx, None), move |w, cx| {
+        let mut options = spec.options(cx, None);
+        options.window_background = gpui::WindowBackgroundAppearance::Transparent;
+        let opening = cx.open_window(options, move |w, cx| {
             w.set_window_title("Baby Dragon Convert");
             let entity = cx.new(|cx| view::ConvertView::new(paths, w, cx));
             let weak = entity.downgrade();

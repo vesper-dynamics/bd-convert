@@ -73,6 +73,18 @@ g={k:float(re.search(rf'"{k}" d (-?[0-9.]+)',info)[1]) for k in ("x","y","width"
 assert g["width"]==state["output_width"]
 offset=(g["x"],g["y"]+g["height"]-state["output_height"])
 geom=state["windows"][0]["geometry"]
+# Verify the options anchor opens and dismisses without disturbing the queue.
+def click_app(x,y):
+    input_click(offset[0]+geom["x"]+x,offset[1]+geom["y"]+y)
+click_app(geom["width"]-129,21)
+opened=capture("options")
+click_app(geom["width"]-400,200)
+dismissed=capture("dismissed")
+crop=(geom["x"]+geom["width"]-370,geom["y"]+48,geom["x"]+geom["width"]-112,geom["y"]+300)
+def pixels(path):
+    return Image.open(path).convert("RGB").crop(crop)
+assert ImageChops.difference(pixels(first),pixels(opened)).getbbox(),"Options menu did not open"
+assert not ImageChops.difference(pixels(first),pixels(dismissed)).getbbox(),"Options menu did not dismiss"
 # Inspect the actual reviewed destinations, then click Convert.
 input_click(offset[0]+geom["x"]+100,offset[1]+geom["y"]+geom["height"]-32)
 capture("reviewed")

@@ -10,10 +10,10 @@
 A focused GPUI batch converter using FFmpeg's libmp3lame encoder.
 
 - **MP3 V0** (highest-quality LAME VBR) is selected by default; V2 and
-  320/256/192 kbps constant-bitrate options are available.
+  320/256/192 kbps constant-bitrate options are available in the hamburger menu.
 - Add individual files or recursively select album folders. Supported
   inputs include FLAC, WAV, AIFF, M4A, AAC, Ogg, Opus, APE and WavPack.
-- Convert beside the originals or into an existing explicitly chosen directory.
+- Convert beside the originals or choose an existing destination directory in the menu.
 - Review destinations first. Conflicts and existing outputs are skipped.
 - Standard tags, ID3v2.3 and embedded JPEG/PNG covers are carried over.
   Standard MP3 sample rates are retained; incompatible rates are resampled.

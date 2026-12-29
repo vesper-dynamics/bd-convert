@@ -14,3 +14,13 @@ Current scope: sequential encoding, flat selected output folder, ID3v2.3
 standard tags, JPEG/PNG embedded art, MP3-only output. Other input codecs
 depend on FFmpeg and need broader fixture coverage; physical picker and
 long-running cancellation need testing.
+
+## Content-first application design
+
+One compact draggable header holds Add files and Add folder, window controls
+and the familiar hamburger menu. Quality, output destination and queue clear
+live in the anchored menu; current quality and destination remain visible in
+the status area. Convert only appears after review; running conversion retains
+Cancel and close guards. Full checks, actual private menu open/dismiss,
+read-only review and conversion of four silent fixtures passed with original
+hashes unchanged. Physical picker and narrow-window behavior remain unverified.
