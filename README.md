@@ -2,7 +2,7 @@
   <img src="assets/repo-mark.svg" width="96" alt="Baby Dragon Convert mark">
   <h1>Baby Dragon Convert</h1>
   <p>Native audio conversion for Vesper Linux. LAME V0 by default.</p>
-  <img src="assets/screenshots/main.png" width="960" alt="Converter showing four successfully converted synthetic FLAC tracks">
+  <img src="assets/screenshots/main.png" width="960" alt="Converter showing four synthetic FLAC tracks awaiting reviewed conversion">
 </div>
 
 ## Convert an album
