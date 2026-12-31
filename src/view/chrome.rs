@@ -3,7 +3,7 @@ use super::{ConvertView, avail};
 use bd_convert::plan::Preset;
 use bd_gui::{
     ButtonVariant, HEADER_HEIGHT, Icon, Role, action_button, card, col, color, drag_spacer,
-    header_menu_right, header_window_buttons, icon_button, row, section_label, titlebar_shell,
+    header_menu_left, header_window_buttons, icon_button, row, section_label, titlebar_shell,
 };
 use gpui::{Context, Div, IntoElement, Window, div, prelude::*, px};
 
@@ -14,6 +14,14 @@ impl ConvertView {
             gpui::Decorations::Client { .. }
         );
         titlebar_shell()
+            .child(
+                icon_button("more", Icon::Menu, "Conversion options", self.more_open).on_click(
+                    cx.listener(|v, _, _, cx| {
+                        v.more_open = !v.more_open;
+                        cx.notify();
+                    }),
+                ),
+            )
             .child(div().px_1().flex_none().child("Convert"))
             .child(action_button(
                 "add",
@@ -30,14 +38,6 @@ impl ConvertView {
                 cx.listener(|v, _, _, cx| v.browse(true, false, cx)),
             ))
             .child(drag_spacer(client))
-            .child(
-                icon_button("more", Icon::Menu, "Conversion options", self.more_open).on_click(
-                    cx.listener(|v, _, _, cx| {
-                        v.more_open = !v.more_open;
-                        cx.notify();
-                    }),
-                ),
-            )
             .child(header_window_buttons(
                 window,
                 cx.listener(|v, _, w, cx| {
@@ -54,7 +54,7 @@ impl ConvertView {
             .id("conversion-options")
             .absolute()
             .top(px(HEADER_HEIGHT + 1.))
-            .right(header_menu_right(window))
+            .left(header_menu_left(0))
             .w(px(260.))
             .max_w((window.viewport_size().width - px(120.)).max(px(150.)))
             .max_h((window.viewport_size().height - px(70.)).max(px(100.)))
