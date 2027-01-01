@@ -102,70 +102,60 @@ Native batch audio converter. Default LAME MP3 V0.
         eprintln!("Private fixture required");
         std::process::exit(2)
     }
-    let app = if private {
-        bd_gui::headless_application()
-    } else {
-        bd_gui::application()
-    };
     let passed = std::rc::Rc::new(std::cell::Cell::new(false));
     let result = passed.clone();
-    app.run(move |cx: &mut App| {
-        cx.on_window_closed(|cx, _| {
-            if cx.windows().is_empty() {
-                cx.quit()
-            }
-        })
-        .detach();
-        bd_gui::start_theme_sync(cx);
-        let spec = bd_gui::AppWindowSpec::standard("org.babydragon.convert").unwrap();
-        let mut options = spec.options(cx, None);
-        bd_gui::apply_transparent_background(&mut options);
-        let opening = cx.open_window(options, move |w, cx| {
-            w.set_window_title("Baby Dragon Convert");
-            let entity = cx.new(|cx| view::ConvertView::new(paths, w, cx));
-            let weak = entity.downgrade();
-            w.on_window_should_close(cx, move |_, cx| {
-                weak.update(cx, |v, cx| v.can_close(cx)).unwrap_or(true)
-            });
-            entity
-        });
-        cx.spawn(async move |cx| {
-            let Ok(window) = opening.await else {
-                cx.update(|cx| cx.quit());
-                return;
-            };
-            cx.update(|cx| cx.activate(true));
-            if private {
-                let mut started = false;
-                for tick in 0..250 {
-                    cx.background_executor()
-                        .timer(std::time::Duration::from_millis(40))
-                        .await;
-                    cx.update(|app| {
-                        let _ = window.update(app, |v, _, cx| {
-                            if !started && !v.busy() {
-                                v.review(cx);
-                                v.start(cx);
-                                started = true;
-                            }
-                            if started && v.completed() == 1 && !v.busy() {
-                                result.set(true);
+    bd_gui::runtime::RuntimeApp::new()
+        .headless(private)
+        .shutdown(bd_gui::runtime::ShutdownPolicy::WhenAllWindowsClosed)
+        .run(move |cx: &mut App| {
+            let spec = bd_gui::AppWindowSpec::standard("org.babydragon.convert")
+                .unwrap()
+                .title("Baby Dragon Convert")
+                .transparent(true);
+            let opening = bd_gui::runtime::open_window_with_guard(
+                cx,
+                &spec,
+                move |w, cx| view::ConvertView::new(paths, w, cx),
+                |v, _, cx| v.can_close(cx),
+            );
+            cx.spawn(async move |cx| {
+                let Ok(window) = opening.await else {
+                    cx.update(|cx| cx.quit());
+                    return;
+                };
+                cx.update(|cx| cx.activate(true));
+                if private {
+                    let mut started = false;
+                    for tick in 0..250 {
+                        cx.background_executor()
+                            .timer(std::time::Duration::from_millis(40))
+                            .await;
+                        cx.update(|app| {
+                            let _ = window.update(app, |v, _, cx| {
+                                if !started && !v.busy() {
+                                    v.review(cx);
+                                    v.start(cx);
+                                    started = true;
+                                }
+                                if started && v.completed() == 1 && !v.busy() {
+                                    result.set(true);
+                                }
+                            });
+                            if tick % 5 == 0 || result.get() {
+                                let _ = app.update_window(window.into(), |_, w, app| {
+                                    w.draw(app).clear(app)
+                                });
                             }
                         });
-                        if tick % 5 == 0 || result.get() {
-                            let _ = app
-                                .update_window(window.into(), |_, w, app| w.draw(app).clear(app));
+                        if result.get() {
+                            break;
                         }
-                    });
-                    if result.get() {
-                        break;
                     }
+                    cx.update(|cx| cx.quit());
                 }
-                cx.update(|cx| cx.quit());
-            }
-        })
-        .detach();
-    });
+            })
+            .detach();
+        });
     if private {
         assert!(passed.get(), "Native batch conversion did not complete");
         println!("PASS native GUI review and explicit conversion");
