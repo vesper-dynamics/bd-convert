@@ -1,7 +1,7 @@
 //! Native GPUI entry point and explicit headless CLI.
 mod view;
 use bd_convert::plan::{Preset, discover, make_plan};
-use gpui::{App, AppContext};
+use bd_gui::ui::{App, AppContext};
 use std::{
     path::PathBuf,
     sync::{Arc, atomic::AtomicBool},
@@ -103,7 +103,7 @@ Native batch audio converter. Default LAME MP3 V0.
         std::process::exit(2)
     }
     let app = if private {
-        gpui_platform::headless()
+        bd_gui::headless_application()
     } else {
         bd_gui::application()
     };
@@ -116,10 +116,10 @@ Native batch audio converter. Default LAME MP3 V0.
             }
         })
         .detach();
-        bd_gui::start_theme_sync(cx, bd_gui::DesktopTheme::Vesper, None);
+        bd_gui::start_theme_sync(cx);
         let spec = bd_gui::AppWindowSpec::standard("org.babydragon.convert").unwrap();
         let mut options = spec.options(cx, None);
-        options.window_background = gpui::WindowBackgroundAppearance::Transparent;
+        bd_gui::apply_transparent_background(&mut options);
         let opening = cx.open_window(options, move |w, cx| {
             w.set_window_title("Baby Dragon Convert");
             let entity = cx.new(|cx| view::ConvertView::new(paths, w, cx));

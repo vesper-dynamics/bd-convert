@@ -5,14 +5,14 @@ use bd_gui::{
     ButtonVariant, HEADER_HEIGHT, Icon, Role, action_button, card, col, color, drag_spacer,
     header_menu_left, header_window_buttons, icon_button, row, section_label, titlebar_shell,
 };
-use gpui::{Context, Div, IntoElement, Window, div, prelude::*, px};
+use bd_gui::{
+    prelude::*,
+    ui::{Context, Decorations, Div, IntoElement, Window, div, px},
+};
 
 impl ConvertView {
     pub(super) fn chrome(&self, window: &Window, cx: &mut Context<Self>) -> Div {
-        let client = matches!(
-            window.window_decorations(),
-            gpui::Decorations::Client { .. }
-        );
+        let client = matches!(window.window_decorations(), Decorations::Client { .. });
         titlebar_shell()
             .child(
                 icon_button("more", Icon::Menu, "Conversion options", self.more_open).on_click(

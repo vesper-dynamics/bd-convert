@@ -527,8 +527,6 @@ name = "bd-convert"
 version = "0.5.0-dev"
 dependencies = [
  "bd-gui",
- "gpui",
- "gpui_platform",
  "serde_json",
  "tempfile",
 ]

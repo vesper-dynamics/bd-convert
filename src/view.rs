@@ -5,10 +5,12 @@ use bd_convert::{
 };
 use bd_gui::{
     ActionAvailability, ButtonVariant, Role, action_button, canvas_bg, col, color, keyboard_group,
+    prelude::*,
     resize_grips, row,
-};
-use gpui::{
-    Context, FocusHandle, PathPromptOptions, UniformListScrollHandle, Window, div, prelude::*, px,
+    ui::{
+        Context, Decorations, FocusHandle, KeyDownEvent, MouseButton, PathPromptOptions, Render,
+        UniformListScrollHandle, Window, deferred, div, px, relative,
+    },
 };
 use std::{
     path::PathBuf,
@@ -309,16 +311,13 @@ impl Drop for ConvertView {
         }
     }
 }
-impl gpui::Render for ConvertView {
+impl Render for ConvertView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let idle = !self.busy();
         let secondary = ButtonVariant::Secondary;
         let ready = self.plan.as_ref().map_or(0, |p| p.jobs.len());
         let rejected = self.plan.as_ref().map_or(0, |p| p.rejected.len());
-        let client = matches!(
-            window.window_decorations(),
-            gpui::Decorations::Client { .. }
-        );
+        let client = matches!(window.window_decorations(), Decorations::Client { .. });
         let host = cx.entity();
         let count = self
             .plan
@@ -421,7 +420,7 @@ impl gpui::Render for ConvertView {
                 client && !window.is_maximized() && !window.is_fullscreen(),
                 |d| d.rounded_xl().overflow_hidden(),
             )
-            .on_key_down(cx.listener(|v, event: &gpui::KeyDownEvent, _, cx| {
+            .on_key_down(cx.listener(|v, event: &KeyDownEvent, _, cx| {
                 if event.keystroke.key == "escape" && v.more_open {
                     v.more_open = false;
                     cx.stop_propagation();
@@ -430,7 +429,7 @@ impl gpui::Render for ConvertView {
             }))
             .child(self.chrome(window, cx))
             .when(self.more_open, |d| {
-                d.child(gpui::deferred(
+                d.child(deferred(
                     div()
                         .absolute()
                         .left_0()
@@ -439,7 +438,7 @@ impl gpui::Render for ConvertView {
                         .bottom_0()
                         .occlude()
                         .on_mouse_down(
-                            gpui::MouseButton::Left,
+                            MouseButton::Left,
                             cx.listener(|v, _, w, cx| {
                                 v.more_open = false;
                                 w.focus(&v.focus, cx);
@@ -447,7 +446,7 @@ impl gpui::Render for ConvertView {
                             }),
                         ),
                 ))
-                .child(gpui::deferred(self.more(window, cx)).with_priority(1))
+                .child(deferred(self.more(window, cx)).with_priority(1))
             })
             .child(queue)
             .child(
@@ -487,7 +486,7 @@ impl gpui::Render for ConvertView {
                                     .child(
                                         div()
                                             .h_full()
-                                            .w(gpui::relative(pct))
+                                            .w(relative(pct))
                                             .bg(color(Role::Accent))
                                             .rounded_md(),
                                     ),
