@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0-dev
+## 0.5.0
 
 - Native batch converter with LAME V0 default and alternate presets.
 - Explicit reviewed destinations, no-overwrite publication, progress and cancel.
