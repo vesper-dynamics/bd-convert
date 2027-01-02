@@ -8,7 +8,7 @@ use bd_gui::{
     prelude::*,
     resize_grips, row,
     ui::{
-        Context, Decorations, FocusHandle, KeyDownEvent, MouseButton, PathPromptOptions, Render,
+        Context, FocusHandle, KeyDownEvent, MouseButton, PathPromptOptions, Render,
         UniformListScrollHandle, Window, deferred, div, px, relative,
     },
 };
@@ -317,75 +317,69 @@ impl Render for ConvertView {
         let secondary = ButtonVariant::Secondary;
         let ready = self.plan.as_ref().map_or(0, |p| p.jobs.len());
         let rejected = self.plan.as_ref().map_or(0, |p| p.rejected.len());
-        let client = matches!(window.window_decorations(), Decorations::Client { .. });
+        let client = bd_gui::is_client_decorated(window);
         let host = cx.entity();
         let count = self
             .plan
             .as_ref()
             .map_or(self.paths.len(), |p| p.jobs.len() + p.rejected.len());
-        let list = bd_gui::interaction::virtual_list(
-            "audio-queue",
-            count,
-            &self.scroll,
-            move |i, _, cx| {
-                let v = host.read(cx);
-                let (name, detail, state) = if let Some(plan) = &v.plan {
-                    if let Some(job) = plan.jobs.get(i) {
-                        (
-                            job.source.display().to_string(),
-                            format!("→ {}", job.target.display()),
-                            v.results.get(i).cloned().unwrap_or_else(|| "Ready".into()),
-                        )
-                    } else if let Some(item) = plan.rejected.get(i.saturating_sub(plan.jobs.len()))
-                    {
-                        (
-                            item.path.display().to_string(),
-                            item.reason.clone(),
-                            "Skipped".into(),
-                        )
-                    } else {
-                        (String::new(), String::new(), String::new())
-                    }
-                } else if let Some(path) = v.paths.get(i) {
+        let list = bd_gui::virtual_list("audio-queue", count, &self.scroll, move |i, _, cx| {
+            let v = host.read(cx);
+            let (name, detail, state) = if let Some(plan) = &v.plan {
+                if let Some(job) = plan.jobs.get(i) {
                     (
-                        path.file_name()
-                            .unwrap_or_default()
-                            .to_string_lossy()
-                            .into_owned(),
-                        path.display().to_string(),
-                        "Selected".into(),
+                        job.source.display().to_string(),
+                        format!("→ {}", job.target.display()),
+                        v.results.get(i).cloned().unwrap_or_else(|| "Ready".into()),
+                    )
+                } else if let Some(item) = plan.rejected.get(i.saturating_sub(plan.jobs.len())) {
+                    (
+                        item.path.display().to_string(),
+                        item.reason.clone(),
+                        "Skipped".into(),
                     )
                 } else {
                     (String::new(), String::new(), String::new())
-                };
-                row()
-                    .w_full()
-                    .h(px(52.))
-                    .gap_3()
-                    .px_2()
-                    .when(i % 2 == 0, |d| d.bg(color(Role::Panel)))
-                    .child(
-                        col()
-                            .flex_1()
-                            .min_w(px(0.))
-                            .gap_1()
-                            .child(div().truncate().child(name))
-                            .child(
-                                div()
-                                    .truncate()
-                                    .text_color(color(Role::Muted))
-                                    .child(detail),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .max_w(px(240.))
-                            .truncate()
-                            .text_color(color(Role::Accent))
-                            .child(state),
-                    )
-            },
-        );
+                }
+            } else if let Some(path) = v.paths.get(i) {
+                (
+                    path.file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .into_owned(),
+                    path.display().to_string(),
+                    "Selected".into(),
+                )
+            } else {
+                (String::new(), String::new(), String::new())
+            };
+            row()
+                .w_full()
+                .h(px(52.))
+                .gap_3()
+                .px_2()
+                .when(i % 2 == 0, |d| d.bg(color(Role::Panel)))
+                .child(
+                    col()
+                        .flex_1()
+                        .min_w(px(0.))
+                        .gap_1()
+                        .child(div().truncate().child(name))
+                        .child(
+                            div()
+                                .truncate()
+                                .text_color(color(Role::Muted))
+                                .child(detail),
+                        ),
+                )
+                .child(
+                    div()
+                        .max_w(px(240.))
+                        .truncate()
+                        .text_color(color(Role::Accent))
+                        .child(state),
+                )
+        });
         let queue = div()
             .flex_1()
             .min_h(px(0.))

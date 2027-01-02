@@ -105,13 +105,13 @@ Native batch audio converter. Default LAME MP3 V0.
     let passed = std::rc::Rc::new(std::cell::Cell::new(false));
     let result = passed.clone();
     bd_gui::runtime::RuntimeApp::new()
-        .headless(private)
-        .shutdown(bd_gui::runtime::ShutdownPolicy::WhenAllWindowsClosed)
+        .with_headless(private)
+        .with_shutdown(bd_gui::runtime::ShutdownPolicy::WhenAllWindowsClosed)
         .run(move |cx: &mut App| {
             let spec = bd_gui::AppWindowSpec::standard("org.babydragon.convert")
                 .unwrap()
-                .title("Baby Dragon Convert")
-                .transparent(true);
+                .with_title("Baby Dragon Convert")
+                .with_transparent(true);
             let opening = bd_gui::runtime::open_window_with_guard(
                 cx,
                 &spec,

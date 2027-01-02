@@ -7,12 +7,12 @@ use bd_gui::{
 };
 use bd_gui::{
     prelude::*,
-    ui::{Context, Decorations, Div, IntoElement, Window, div, px},
+    ui::{Context, Div, IntoElement, Window, div, px},
 };
 
 impl ConvertView {
     pub(super) fn chrome(&self, window: &Window, cx: &mut Context<Self>) -> Div {
-        let client = matches!(window.window_decorations(), Decorations::Client { .. });
+        let client = bd_gui::is_client_decorated(window);
         titlebar_shell()
             .child(
                 icon_button("more", Icon::Menu, "Conversion options", self.more_open).on_click(
