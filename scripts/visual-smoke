@@ -7,6 +7,7 @@ root="$PWD"
 target=$(realpath -m "${CARGO_TARGET_DIR:-target}")
 cargo build --locked
 (cd ../bd-desktop && CARGO_TARGET_DIR="$target" cargo build --locked --example appearance-capture --example overview-input)
+(cd ../bd-session && CARGO_TARGET_DIR="$target" cargo build --locked)
 (cd ../bd-compositor && CARGO_TARGET_DIR="$target" cargo build --locked)
 mkdir -p "$root/target"
 logs=$(mktemp -d "$root/target/visual-smoke.XXXXXX")

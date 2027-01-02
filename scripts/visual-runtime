@@ -13,7 +13,7 @@ sha256sum "$WORK/Demo Album/"*.flac > "$WORK/source.sha"
 kwin_wayland --virtual --no-lockscreen --no-global-shortcuts --no-kactivities --socket bd-host --width 1440 --height 900 >"$LOGS/host.log" 2>&1 & host=$!
 for i in $(seq 1 100); do [[ -S "$XDG_RUNTIME_DIR/bd-host" ]] && break;kill -0 "$host";sleep .1;done
 test -S "$XDG_RUNTIME_DIR/bd-host"
-WAYLAND_DISPLAY=bd-host "$TARGET/debug/bd-compositor" --nested --screencopy on --shell-program /usr/bin/sleep --shell-arg 35 >"$LOGS/comp.log" 2>&1 & comp=$!
+WAYLAND_DISPLAY=bd-host "$TARGET/debug/bd-session" "$TARGET/debug/bd-compositor" --nested --screencopy on --shell-program /usr/bin/sleep --shell-arg 35 >"$LOGS/comp.log" 2>&1 & comp=$!
 for i in $(seq 1 100); do [[ -S "$XDG_RUNTIME_DIR/bd-dragon-1" ]] && break;kill -0 "$comp";sleep .1;done
 test -S "$XDG_RUNTIME_DIR/bd-dragon-1"
 WAYLAND_DISPLAY=bd-dragon-1 "$TARGET/debug/bd-convert" "$WORK/Demo Album" >"$LOGS/app.log" 2>&1 & app=$!
